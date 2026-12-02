@@ -3,13 +3,13 @@ import { API_ENDPOINTS } from './endpoints'
 import { mapBackendTreeToPlanData, toBackendStatus } from './mappers'
 import type {
   BackendActionPlanStepDTO,
-  BackendDelayJustificationDTO,
+  BackendJustificationDTO,
   BackendInitiativeDTO,
   BackendKeyResultDTO,
   BackendStrategicObjectiveDTO,
   BackendStrategicPerspectiveDTO,
   BackendAuditLogDTO,
-  BackendStepCommentDTO,
+  BackendCommentDTO,
 } from './dto'
 import type { PlanData, Status } from '@/lib/types'
 
@@ -185,47 +185,6 @@ export async function deleteUser(id: string): Promise<void> {
   await apiFetch<void>(`/api/v1/users/${id}`, { method: 'DELETE' })
 }
 
-export async function createDelayJustification(payload: {
-  step_id: string
-  registration_date: string
-  corrective_action: string
-  responsible: string
-  solution_forecast: string
-  under_arpe_governance: boolean
-  resolved: boolean
-}): Promise<BackendDelayJustificationDTO> {
-  return apiFetch<BackendDelayJustificationDTO>('/api/v1/delay-justifications/', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  })
-}
-
-export async function updateDelayJustification(
-  id: string,
-  payload: Partial<{
-    registration_date: string
-    corrective_action: string
-    responsible: string
-    solution_forecast: string
-    under_arpe_governance: boolean
-    resolved: boolean
-  }>,
-): Promise<BackendDelayJustificationDTO> {
-  return apiFetch<BackendDelayJustificationDTO>(
-    `/api/v1/delay-justifications/${id}`,
-    {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    },
-  )
-}
-
-export async function deleteDelayJustification(id: string): Promise<void> {
-  await apiFetch<void>(`/api/v1/delay-justifications/${id}`, {
-    method: 'DELETE',
-  })
-}
-
 export async function updateInitiative(
   id: string,
   payload: Partial<{
@@ -315,17 +274,100 @@ export async function createComment(payload: {
   })
 }
 
+type JustificationPayload = {
+  registration_date: string
+  corrective_action: string
+  responsible: string
+  solution_forecast: string
+  under_arpe_governance: boolean
+  resolved: boolean
+}
+
+export async function fetchStepJustifications(
+  stepId: string,
+): Promise<BackendJustificationDTO[]> {
+  return apiFetch<BackendJustificationDTO[]>(
+    `/api/v1/steps/${stepId}/justifications`,
+  )
+}
+
+export async function createStepJustification(
+  stepId: string,
+  payload: JustificationPayload,
+): Promise<BackendJustificationDTO> {
+  return apiFetch<BackendJustificationDTO>(
+    `/api/v1/steps/${stepId}/justifications`,
+    { method: 'POST', body: JSON.stringify(payload) },
+  )
+}
+
+
+export async function fetchKrJustifications(
+  krId: string,
+): Promise<BackendJustificationDTO[]> {
+  return apiFetch<BackendJustificationDTO[]>(
+    `/api/v1/key-results/${krId}/justifications`,
+  )
+}
+
+export async function createKrJustification(
+  krId: string,
+  payload: JustificationPayload,
+): Promise<BackendJustificationDTO> {
+  return apiFetch<BackendJustificationDTO>(
+    `/api/v1/key-results/${krId}/justifications`,
+    { method: 'POST', body: JSON.stringify(payload) },
+  )
+}
+
+
+export async function updateJustification(
+  id: string,
+  payload: Partial<JustificationPayload>,
+): Promise<BackendJustificationDTO> {
+  return apiFetch<BackendJustificationDTO>(`/api/v1/justifications/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteJustification(id: string): Promise<void> {
+  await apiFetch<void>(`/api/v1/justifications/${id}`, { method: 'DELETE' })
+}
+
+
+/** @deprecated use `createStepJustification` */
+export async function createDelayJustification(payload: {
+  step_id: string
+  registration_date: string
+  corrective_action: string
+  responsible: string
+  solution_forecast: string
+  under_arpe_governance: boolean
+  resolved: boolean
+}): Promise<BackendJustificationDTO> {
+  const { step_id, ...rest } = payload
+  return createStepJustification(step_id, rest)
+}
+
+/** @deprecated use `updateJustification` */
+export const updateDelayJustification = updateJustification
+
+/** @deprecated use `deleteJustification` */
+export const deleteDelayJustification = deleteJustification
+
+
 export async function fetchStepComments(
   stepId: string,
-): Promise<BackendStepCommentDTO[]> {
-  return apiFetch<BackendStepCommentDTO[]>(`/api/v1/steps/${stepId}/comments`)
+): Promise<BackendCommentDTO[]> {
+  return apiFetch<BackendCommentDTO[]>(`/api/v1/steps/${stepId}/comments`)
 }
 
 export async function createStepComment(
   stepId: string,
   message: string,
-): Promise<BackendStepCommentDTO> {
-  return apiFetch<BackendStepCommentDTO>(`/api/v1/steps/${stepId}/comments`, {
+): Promise<BackendCommentDTO> {
+  return apiFetch<BackendCommentDTO>(`/api/v1/steps/${stepId}/comments`, {
     method: 'POST',
     body: JSON.stringify({ message }),
   })
@@ -338,4 +380,24 @@ export async function deleteStepComment(
   await apiFetch<void>(`/api/v1/steps/${stepId}/comments/${commentId}`, {
     method: 'DELETE',
   })
+}
+
+export async function fetchKrComments(
+  krId: string,
+): Promise<BackendCommentDTO[]> {
+  return apiFetch<BackendCommentDTO[]>(`/api/v1/key-results/${krId}/comments`)
+}
+
+export async function createKrComment(
+  krId: string,
+  message: string,
+): Promise<BackendCommentDTO> {
+  return apiFetch<BackendCommentDTO>(`/api/v1/key-results/${krId}/comments`, {
+    method: 'POST',
+    body: JSON.stringify({ message }),
+  })
+}
+
+export async function deleteComment(commentId: string): Promise<void> {
+  await apiFetch<void>(`/api/v1/comments/${commentId}`, { method: 'DELETE' })
 }

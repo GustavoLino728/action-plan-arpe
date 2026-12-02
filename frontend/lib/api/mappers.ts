@@ -1,14 +1,23 @@
 import type {
   BackendActionPlanStepDTO,
-  BackendDelayJustificationDTO,
+  BackendJustificationDTO,
   BackendInitiativeDTO,
   BackendKeyResultDTO,
   BackendStepStatus,
   BackendStrategicPerspectiveDTO,
   BackendAuditLogDTO,
-  BackendStepCommentDTO,
+  BackendCommentDTO,
 } from './dto'
-import type { Etapa, Iniciativa, Justificativa, KR, PlanData, Status, LogEntry, StepComment } from '@/lib/types'
+import type {
+  Etapa,
+  Iniciativa,
+  Justificativa,
+  KR,
+  PlanData,
+  Status,
+  LogEntry,
+  Comment,
+} from '@/lib/types'
 import { expectedProgress } from '@/lib/plan-utils'
 
 const BACKEND_TO_FRONTEND_STATUS: Record<BackendStepStatus, Status> = {
@@ -33,10 +42,11 @@ export function toBackendStatus(s: Status): BackendStepStatus {
   return FRONTEND_TO_BACKEND_STATUS[s]
 }
 
-export function mapJustificativa(dto: BackendDelayJustificationDTO): Justificativa {
+export function mapJustificativa(dto: BackendJustificationDTO): Justificativa {
   return {
     id: dto.id,
-    etapaId: dto.step_id,
+    parentType: dto.parent_type,
+    parentId: dto.parent_id,
     dataRegistro: dto.registration_date,
     acaoCorretiva: dto.corrective_action,
     responsavel: dto.responsible,
@@ -48,8 +58,12 @@ export function mapJustificativa(dto: BackendDelayJustificationDTO): Justificati
 
 export function mapEtapa(dto: BackendActionPlanStepDTO): Etapa {
   const status = toFrontendStatus(dto.status)
-  const previsto = status === 'concluido' ? 100 : expectedProgress(dto.planned_start_date, dto.planned_end_date)
-  const realizado = status === 'concluido' ? 100 : status === 'a_iniciar' ? 0 : 50
+  const previsto =
+    status === 'concluido'
+      ? 100
+      : expectedProgress(dto.planned_start_date, dto.planned_end_date)
+  const realizado =
+    status === 'concluido' ? 100 : status === 'a_iniciar' ? 0 : 50
 
   return {
     id: dto.id,
@@ -72,6 +86,9 @@ export function mapKR(dto: BackendKeyResultDTO, setor: string): KR {
     iniciativaId: dto.initiative_id,
     nome: dto.name,
     setor,
+    code: dto.code,
+    goal: dto.goal,
+    percentageProgress: dto.percentage_progress,
     dataInicio: dto.planned_start_date ?? undefined,
     dataTermino: dto.planned_end_date ?? undefined,
     dataInicioRealizado: dto.actual_start_date ?? undefined,
@@ -143,25 +160,27 @@ export function mapAuditLog(dto: BackendAuditLogDTO): LogEntry {
         ? 'status'
         : 'sistema'
 
-  const text = dto.message ?? ''
-
   return {
     id: dto.id,
     date: dto.created_at.slice(0, 10),
     author: dto.user_name ?? 'Sistema',
     type,
-    text,
+    text: dto.message ?? '',
     changes: dto.changes ?? undefined,
   }
 }
 
-export function mapStepComment(dto: BackendStepCommentDTO): StepComment {
+export function mapComment(dto: BackendCommentDTO): Comment {
   return {
     id: dto.id,
-    stepId: dto.step_id,
+    parentType: dto.parent_type,
+    parentId: dto.parent_id,
     userId: dto.user_id,
     author: dto.user_name ?? 'Sistema',
     message: dto.message,
     createdAt: dto.created_at,
   }
 }
+
+/** @deprecated use `mapComment` */
+export const mapStepComment = mapComment

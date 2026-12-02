@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.import_spreadsheet.schemas import ValidatedRow
 from app.domain.import_spreadsheet.models import ImportMode, ImportUpload
 from app.domain.action_plan_step.models import ActionPlanStep, StepStatus
-from app.domain.delay_justification.models import DelayJustification
+from app.domain.justification.models import Justification, JustificationParentType
 from app.domain.key_result.models import KeyResult
 from app.domain.strategic_initiative.models import StrategicInitiative
 from app.domain.strategic_objective.models import StrategicObjective
@@ -197,8 +197,9 @@ async def commit_import(
         if row.justificativas:
             existing = (
                 await db.execute(
-                    select(DelayJustification).where(
-                        DelayJustification.step_id == step.id
+                    select(Justification).where(
+                        Justification.parent_type == JustificationParentType.STEP,
+                        Justification.parent_id == step.id,
                     )
                 )
             ).scalars().all()
@@ -216,8 +217,9 @@ async def commit_import(
                     found.resolved = jdata.resolvido
                 else:
                     db.add(
-                        DelayJustification(
-                            step_id=step.id,
+                        Justification(
+                            parent_type=JustificationParentType.STEP,
+                            parent_id=step.id,
                             registration_date=reg_date,
                             corrective_action=jdata.acao_corretiva or jdata.problema,
                             responsible=jdata.responsavel or row.responsible,

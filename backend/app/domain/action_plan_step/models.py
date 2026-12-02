@@ -11,8 +11,6 @@ from app.database.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
     from app.domain.key_result.models import KeyResult
-    from app.domain.delay_justification.models import DelayJustification
-    from app.domain.step_comments.models import StepComment
 
 
 class StepStatus(str, enum.Enum):
@@ -39,7 +37,7 @@ class ActionPlanStep(Base, TimestampMixin):
     actual_start_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     actual_end_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     responsible: Mapped[str] = mapped_column(String(255), nullable=False)
-    
+
     status: Mapped[StepStatus] = mapped_column(
         Enum(StepStatus, name="stepstatus"),
         default=StepStatus.NOT_STARTED,
@@ -47,15 +45,3 @@ class ActionPlanStep(Base, TimestampMixin):
     )
 
     key_result: Mapped["KeyResult"] = relationship(back_populates="steps")
-
-    delay_justifications: Mapped[list["DelayJustification"]] = relationship(
-        back_populates="step",
-        cascade="all, delete-orphan",
-        order_by="DelayJustification.created_at",
-    )
-
-    comments: Mapped[list["StepComment"]] = relationship(    
-        back_populates="step",
-        cascade="all, delete-orphan",
-        order_by="StepComment.created_at",
-    )

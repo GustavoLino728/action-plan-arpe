@@ -3,8 +3,10 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
+from app.domain.justification.models import JustificationParentType
 
-class DelayJustificationBase(BaseModel):
+
+class JustificationBase(BaseModel):
     registration_date: date
     corrective_action: str
     responsible: str
@@ -13,11 +15,14 @@ class DelayJustificationBase(BaseModel):
     resolved: bool = False
 
 
-class DelayJustificationCreate(DelayJustificationBase):
-    step_id: UUID
+class JustificationCreate(JustificationBase):
+    """O `parent_type`/`parent_id` são injetados pelo router (vêm da URL),
+    não são esperados no body do cliente."""
+    parent_type: JustificationParentType
+    parent_id: UUID
 
 
-class DelayJustificationUpdate(BaseModel):
+class JustificationUpdate(BaseModel):
     """Atualização parcial: qualquer campo omitido mantém o valor atual."""
     registration_date: date | None = None
     corrective_action: str | None = None
@@ -27,7 +32,8 @@ class DelayJustificationUpdate(BaseModel):
     resolved: bool | None = None
 
 
-class DelayJustificationRead(DelayJustificationBase):
+class JustificationRead(JustificationBase):
     id: UUID
-    step_id: UUID
+    parent_type: JustificationParentType
+    parent_id: UUID
     model_config = ConfigDict(from_attributes=True)

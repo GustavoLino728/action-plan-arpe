@@ -1,5 +1,8 @@
 export type Status = 'concluido' | 'em_andamento' | 'a_iniciar' | 'atrasado'
 
+/** Entidade pai de justificativa ou comentário. */
+export type EntityType = 'step' | 'kr'
+
 export interface LogEntry {
   id: string
   date: string
@@ -29,6 +32,9 @@ export interface KR {
   iniciativaId: string
   nome: string
   setor: string
+  code?: string
+  goal?: string
+  percentageProgress?: number
   dataInicio?: string
   dataTermino?: string
   dataInicioRealizado?: string
@@ -55,9 +61,11 @@ export interface Etapa {
 
 export type EtapaInput = Omit<Etapa, 'id' | 'log'>
 
+// ───── Justificativa: agora polimórfica (step ou kr) ─────
 export interface Justificativa {
   id: string
-  etapaId: string
+  parentType: EntityType
+  parentId: string
   dataRegistro: string
   acaoCorretiva: string
   responsavel: string
@@ -66,7 +74,11 @@ export interface Justificativa {
   resolvido: boolean
 }
 
-export type JustificativaInput = Omit<Justificativa, 'id' | 'etapaId'>
+/** Inputs de update/criação não carregam parentType/parentId (vêm da URL). */
+export type JustificativaInput = Omit<
+  Justificativa,
+  'id' | 'parentType' | 'parentId'
+>
 
 export interface PlanData {
   iniciativas: Iniciativa[]
@@ -80,14 +92,19 @@ export interface EtapaRow extends Etapa {
   iniciativa: Iniciativa
 }
 
-export interface StepComment {
+// ───── Comment: agora polimórfico (step ou kr) ─────
+export interface Comment {
   id: string
-  stepId: string
+  parentType: EntityType
+  parentId: string
   userId: string | null
   author: string
   message: string
   createdAt: string
 }
+
+/** @deprecated use `Comment` — mantido para não quebrar imports existentes. */
+export type StepComment = Comment
 
 export interface Filters {
   strategic_perspective: string

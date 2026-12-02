@@ -207,10 +207,14 @@ export interface JustificativaSummary {
   abertas: number
 }
 
-export function summarizeJustificativas(justificativas: Justificativa[]): Record<string, JustificativaSummary> {
+export function summarizeJustificativas(
+  justificativas: Justificativa[],
+): Record<string, JustificativaSummary> {
   const map: Record<string, JustificativaSummary> = {}
   for (const j of justificativas) {
-    const s = (map[j.etapaId] ??= { total: 0, abertas: 0 })
+    const key =
+      j.parentType === 'step' ? j.parentId : `${j.parentType}:${j.parentId}`
+    const s = (map[key] ??= { total: 0, abertas: 0 })
     s.total++
     if (!j.resolvido) s.abertas++
   }

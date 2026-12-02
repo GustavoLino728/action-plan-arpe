@@ -78,6 +78,7 @@ export function IniciativaDetail({ id }: { id: string }) {
     openCreateEtapa,
     openView,
     openEdit,
+    openKrView,
     deleteIniciativa,
     deleteKr,
     deleteEtapa,
@@ -356,6 +357,9 @@ export function IniciativaDetail({ id }: { id: string }) {
                     <ListPlusIcon className="size-4" />
                     Nova etapa
                   </Button>
+                  <IconAction label="Ver detalhes" onClick={() => openKrView(kr.id)}>
+                    <EyeIcon />
+                  </IconAction>
                   <IconAction
                     label="Editar KR"
                     onClick={() => openKrForm(iniciativa.id, kr.id)}

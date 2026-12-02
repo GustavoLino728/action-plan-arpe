@@ -13,9 +13,12 @@ import type {
 } from '@/lib/api/dto'
 import { importRowToBackendPayload } from '@/lib/api/import-mappers'
 import {
-  createDelayJustification,
-  deleteDelayJustification,
-  updateDelayJustification,
+  createStepJustification,
+  createKrJustification,
+  updateJustification,
+  deleteJustification,
+  createKrComment,
+  deleteComment as deleteCommentApi,   // ← alias: evita colisão com o local
   createInitiative,
   updateInitiative,
   deleteInitiative,
@@ -62,11 +65,12 @@ import {
   type PlanData,
 } from '@/lib/types'
 
-export type DrawerTab = 'dados' | 'justificativas' | 'comentarios' | 'historico' 
+export type DrawerTab = 'dados' | 'justificativas' | 'comentarios' | 'historico'
+export type EntityType = 'step' | 'kr'
 
 export type DrawerState =
   | { open: false }
-  | { open: true; mode: 'view' | 'edit'; id: string; tab: DrawerTab }
+  | { open: true; mode: 'view' | 'edit'; id: string; tab: DrawerTab; entityType: EntityType }
   | { open: true; mode: 'create'; krId: string }
 
 export type IniciativaFormState = { id?: string } | null
@@ -117,6 +121,9 @@ interface PlanContextValue {
   addJustificativa: (etapaId: string, input: JustificativaInput) => Promise<void>
   updateJustificativa: (id: string, input: JustificativaInput) => Promise<void>
   deleteJustificativa: (id: string) => Promise<void>
+  addKrJustificativa: (krId: string, input: JustificativaInput) => Promise<void>
+  addKrComment: (krId: string, message: string) => Promise<void>
+  deleteKrComment: (krId: string, commentId: string) => Promise<void>
   importRows: (rows: ImportRow[], mode: 'append' | 'replace') => Promise<ImportSummary>
 
   addPerspective: (name: string) => Promise<BackendStrategicPerspectiveDTO>
@@ -128,6 +135,8 @@ interface PlanContextValue {
   drawer: DrawerState
   openView: (id: string, tab?: DrawerTab) => void
   openEdit: (id: string) => void
+  openKrView: (id: string, tab?: DrawerTab) => void
+  openKrEdit: (id: string) => void
   openCreateEtapa: (krId: string) => void
   closeDrawer: () => void
 
@@ -148,8 +157,6 @@ interface PlanContextValue {
   uploadOpen: boolean
   setUploadOpen: (open: boolean) => void
 
-  /** Contador que incrementa a cada importação concluída com sucesso.
-   *  Use como `reloadKey` em tabelas de histórico (ImportHistoryTable). */
   importsVersion: number
   bumpImportsVersion: () => void
 }
@@ -494,8 +501,7 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
         return
       }
       try {
-        await createDelayJustification({
-          step_id: etapaId,
+        await createStepJustification(etapaId, {
           registration_date: input.dataRegistro,
           corrective_action: input.acaoCorretiva.trim(),
           responsible: input.responsavel.trim(),
@@ -504,7 +510,35 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
           resolved: input.resolvido,
         })
         await loadPlan(true)
-        toast.success('Justificativa registrada no backend com sucesso.')
+        toast.success('Justificativa registrada.')
+      } catch (err: any) {
+        toast.error(`Erro ao registrar justificativa: ${err.message}`)
+      }
+    },
+    [loadPlan],
+  )
+
+  const addKrJustificativa = React.useCallback(
+    async (krId: string, input: JustificativaInput) => {
+      if (!input.previsaoSolucao) {
+        toast.error('Previsão de solução é obrigatória.')
+        return
+      }
+      if (!input.acaoCorretiva.trim()) {
+        toast.error('Ação corretiva é obrigatória.')
+        return
+      }
+      try {
+        await createKrJustification(krId, {
+          registration_date: input.dataRegistro,
+          corrective_action: input.acaoCorretiva.trim(),
+          responsible: input.responsavel.trim(),
+          solution_forecast: input.previsaoSolucao,
+          under_arpe_governance: input.sobGovernanca,
+          resolved: input.resolvido,
+        })
+        await loadPlan(true)
+        toast.success('Justificativa registrada.')
       } catch (err: any) {
         toast.error(`Erro ao registrar justificativa: ${err.message}`)
       }
@@ -515,7 +549,7 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
   const updateJustificativa = React.useCallback(
     async (id: string, input: JustificativaInput) => {
       try {
-        await updateDelayJustification(id, {
+        await updateJustification(id, {
           registration_date: input.dataRegistro,
           corrective_action: input.acaoCorretiva.trim(),
           responsible: input.responsavel.trim(),
@@ -527,12 +561,6 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
         toast.success('Justificativa atualizada.')
       } catch (err: any) {
         toast.error(`Erro ao atualizar justificativa: ${err.message}`)
-        setData((d) => ({
-          ...d,
-          justificativas: d.justificativas.map((j) =>
-            j.id === id ? { ...input, id, etapaId: j.etapaId } : j,
-          ),
-        }))
       }
     },
     [loadPlan],
@@ -541,15 +569,11 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
   const deleteJustificativa = React.useCallback(
     async (id: string) => {
       try {
-        await deleteDelayJustification(id)
+        await deleteJustification(id)
         await loadPlan(true)
         toast.success('Justificativa removida.')
       } catch (err: any) {
         toast.error(`Erro ao remover justificativa: ${err.message}`)
-        setData((d) => ({
-          ...d,
-          justificativas: d.justificativas.filter((j) => j.id !== id),
-        }))
       }
     },
     [loadPlan],
@@ -581,21 +605,21 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
       try {
         const backendRows = importRowsList.map(importRowToBackendPayload)
         const result = await apiFetch<{
-          perspectivas_created: number
-          objetivos_created: number
-          iniciativas_created: number
+          strategic_perspectives_created: number
+          strategic_objectives_created: number
+          initiatives_created: number
           key_results_created: number
-          etapas_upserted: number
-          etapas_deleted: number
+          steps_upserted: number
+          steps_deleted: number
         }>(API_ENDPOINTS.imports.commit, {
           method: 'POST',
           body: JSON.stringify({ rows: backendRows, mode }),
         })
         await loadPlan(true)
         return {
-          iniciativas: result.iniciativas_created,
+          iniciativas: result.initiatives_created,
           krs: result.key_results_created,
-          etapas: result.etapas_upserted,
+          etapas: result.steps_upserted,
         }
       } catch (err: any) {
         toast.error(`Erro ao importar para o backend: ${err.message}`)
@@ -623,9 +647,37 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
   )
 
   const deleteComment = React.useCallback(
-    async (etapaId: string, commentId: string) => {
+    async (_etapaId: string, commentId: string) => {
       try {
-        await deleteStepComment(etapaId, commentId)
+        await deleteStepComment(_etapaId, commentId)
+        toast.success('Comentário removido.')
+      } catch (err: any) {
+        toast.error(`Erro ao remover comentário: ${err.message}`)
+        throw err
+      }
+    },
+    [],
+  )
+
+  const addKrComment = React.useCallback(
+    async (krId: string, message: string) => {
+      const trimmed = message.trim()
+      if (!trimmed) return
+      try {
+        await createKrComment(krId, trimmed)
+        toast.success('Comentário adicionado.')
+      } catch (err: any) {
+        toast.error(`Erro ao comentar: ${err.message}`)
+        throw err
+      }
+    },
+    [],
+  )
+
+  const deleteKrComment = React.useCallback(
+    async (_krId: string, commentId: string) => {
+      try {
+        await deleteCommentApi(commentId)   // ← FIX: chama o genérico de services
         toast.success('Comentário removido.')
       } catch (err: any) {
         toast.error(`Erro ao remover comentário: ${err.message}`)
@@ -671,17 +723,28 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
       addEtapa,
       updateEtapa,
       deleteEtapa,
-      addComment,
-      deleteComment,
       addJustificativa,
+      addKrJustificativa,
       updateJustificativa,
       deleteJustificativa,
+      addComment,
+      deleteComment,
+      addKrComment,
+      deleteKrComment,
       importRows,
       addPerspective,
       addObjective,
       drawer,
-      openView: (id, tab = 'dados') => setDrawer({ open: true, mode: 'view', id, tab }),
-      openEdit: (id) => setDrawer({ open: true, mode: 'edit', id, tab: 'dados' }),
+      // FIX: entityType obrigatório no DrawerState
+      openView: (id, tab = 'dados') =>
+        setDrawer({ open: true, mode: 'view', id, tab, entityType: 'step' }),
+      openEdit: (id) =>
+        setDrawer({ open: true, mode: 'edit', id, tab: 'dados', entityType: 'step' }),
+      // FIX: openKrView/openKrEdit faltavam no value
+      openKrView: (id, tab = 'dados') =>
+        setDrawer({ open: true, mode: 'view', id, tab, entityType: 'kr' }),
+      openKrEdit: (id) =>
+        setDrawer({ open: true, mode: 'edit', id, tab: 'dados', entityType: 'kr' }),
       openCreateEtapa: (krId) => setDrawer({ open: true, mode: 'create', krId }),
       closeDrawer: () => setDrawer({ open: false }),
       iniciativaForm,
@@ -738,8 +801,11 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
       addComment,
       deleteComment,
       addJustificativa,
+      addKrJustificativa,
       updateJustificativa,
       deleteJustificativa,
+      addKrComment,
+      deleteKrComment,
       importRows,
       addPerspective,
       addObjective,

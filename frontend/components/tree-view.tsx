@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowUpRightIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, SearchXIcon, UserIcon } from 'lucide-react'
+import { ArrowUpRightIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, SearchXIcon, UserIcon, EyeIcon } from 'lucide-react'
 import Link from 'next/link'
 import * as React from 'react'
 import { EtapaRow, EtapaRowHeader } from '@/components/etapa-row'
@@ -37,7 +37,7 @@ const iId = (id: string) => `i:${id}`
 const kId = (id: string) => `k:${id}`
 
 export function TreeView() {
-  const { filtered, scopeIniciativas, scopeKrs, searching, loading } = usePlan()
+  const { filtered, scopeIniciativas, scopeKrs, searching, loading, openKrView } = usePlan()
   const tree = React.useMemo(() => buildTree(scopeIniciativas, scopeKrs, filtered), [scopeIniciativas, scopeKrs, filtered])
 
   const allIds = React.useMemo(() => {
@@ -183,20 +183,28 @@ export function TreeView() {
                                           >
                                             <AccordionTrigger className="items-center rounded-md px-3 py-2 hover:no-underline">
                                               <span className="flex min-w-0 flex-col text-left">
-                                                <span className="text-[11px] font-medium tracking-wide text-ink-soft uppercase">
-                                                  KR · {kr.setor || 'Setor não informado'}
-                                                </span>
-                                                <span className="text-sm font-medium text-balance text-ink">{kr.nome}</span>
-                                                {kr.responsavel && (
-                                                  <span className="text-xs text-ink-soft">Responsável: {kr.responsavel}</span>
-                                                )}
+                                                  <span className="text-[11px] font-medium tracking-wide text-ink-soft uppercase">
+                                                    KR · {kr.setor || 'Setor não informado'}
+                                                  </span>
+                                                  <span className="text-sm font-medium text-balance text-ink">{kr.nome}</span>
+                                                  {kr.responsavel && (
+                                                    <span className="text-xs text-ink-soft">Responsável: {kr.responsavel}</span>
+                                                  )}
                                               </span>
-                                              <ProgressBar
-                                                value={averageProgress(krEtapas)}
-                                                showLabel
-                                                className="w-32"
-                                                label={`Progresso do KR ${kr.nome}`}
-                                              />
+                                              <span className="ml-2 flex items-center gap-2">
+                                                <ProgressBar value={averageProgress(krEtapas)} showLabel className="w-32" label={`Progresso do KR ${kr.nome}`} />
+                                                <button
+                                                  type="button"
+                                                  onClick={(e) => {
+                                                    e.stopPropagation()
+                                                    openKrView(kr.id)
+                                                  }}
+                                                  className="rounded-md p-1.5 text-ink-soft hover:bg-line/20 hover:text-ink"
+                                                  aria-label={`Ver detalhes do KR ${kr.nome}`}
+                                                >
+                                                  <EyeIcon className="size-4" />
+                                                </button>
+                                              </span>
                                             </AccordionTrigger>
                                             <AccordionContent className="px-2 pb-2">
                                               {krEtapas.length === 0 ? (

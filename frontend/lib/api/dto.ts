@@ -1,8 +1,10 @@
 export type BackendStepStatus = 'Not Started' | 'In Progress' | 'Completed' | 'Delayed'
+export type BackendParentType = 'step' | 'kr'
 
-export interface BackendDelayJustificationDTO {
+export interface BackendJustificationDTO {
   id: string
-  step_id: string
+  parent_type: BackendParentType
+  parent_id: string
   registration_date: string
   corrective_action: string
   responsible: string
@@ -10,6 +12,9 @@ export interface BackendDelayJustificationDTO {
   under_arpe_governance: boolean
   resolved: boolean
 }
+
+/** @deprecated use `BackendJustificationDTO` */
+export type BackendDelayJustificationDTO = BackendJustificationDTO
 
 export interface BackendActionPlanStepDTO {
   id: string
@@ -22,7 +27,7 @@ export interface BackendActionPlanStepDTO {
   actual_end_date: string | null
   responsible: string
   status: BackendStepStatus
-  delay_justifications?: BackendDelayJustificationDTO[]
+  delay_justifications?: BackendJustificationDTO[]
 }
 
 export interface BackendKeyResultDTO {
@@ -86,11 +91,16 @@ export interface BackendAuditLogDTO {
   created_at: string
 }
 
-export interface BackendStepCommentDTO {
+// ───── Comment (novo nome) ─────
+export interface BackendCommentDTO {
   id: string
-  step_id: string
+  parent_type: BackendParentType
+  parent_id: string
   user_id: string | null
   user_name: string | null
   message: string
   created_at: string
 }
+
+/** @deprecated use `BackendCommentDTO` */
+export type BackendStepCommentDTO = BackendCommentDTO

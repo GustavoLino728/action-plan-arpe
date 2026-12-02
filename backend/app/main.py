@@ -15,13 +15,14 @@ from app.domain.strategic_objective.router import router as strategic_objective_
 from app.domain.strategic_initiative.router import router as initiative_router
 from app.domain.key_result.router import router as key_result_router
 from app.domain.action_plan_step.router import router as action_plan_step_router
-from app.domain.delay_justification.router import router as justification_router
 from app.domain.strategic_map.router import router as strategic_map_router
 from app.domain.import_spreadsheet.router import router as import_router
 from app.domain.audit_logs.router import router as audit_router
-from app.domain.step_comments.router import router as step_comments_router
 from app.domain.departments.router import router as departments_router
 from app.domain.dashboard.router import router as dashboard_router
+from app.domain.justification.router import router as justification_router
+from app.domain.comment.router import router as comment_router
+
 
 logging.basicConfig(
     level=logging.DEBUG if settings.app_debug else logging.INFO,
@@ -75,13 +76,13 @@ def create_app() -> FastAPI:
     app.include_router(initiative_router)
     app.include_router(key_result_router)
     app.include_router(action_plan_step_router)
-    app.include_router(justification_router)
     app.include_router(strategic_map_router)
     app.include_router(import_router)
     app.include_router(audit_router)
-    app.include_router(step_comments_router)
     app.include_router(departments_router)
     app.include_router(dashboard_router)
+    app.include_router(justification_router)
+    app.include_router(comment_router)
 
     @app.exception_handler(AppException)
     async def app_exception_handler(request: Request, exc: AppException):

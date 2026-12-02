@@ -23,6 +23,10 @@ class User(Base, TimestampMixin):
     role: Mapped[str] = mapped_column(String(30), nullable=False, default="servidor")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
+    accept_email: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+
     department_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("departments.id", ondelete="SET NULL"),
         nullable=True,
